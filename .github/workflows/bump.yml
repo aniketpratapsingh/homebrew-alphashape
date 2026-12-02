@@ -1,0 +1,39 @@
+name: bump
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Bump cask to latest stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          src=aniketpratapsingh/alphashape
+          json=$(gh release view --repo "$src" --json tagName,isPrerelease,isDraft)
+          tag=$(jq -r .tagName <<<"$json")
+          [ "$(jq -r .isPrerelease <<<"$json")" = false ] || { echo "latest is prerelease; skipping"; exit 0; }
+          [ "$(jq -r .isDraft <<<"$json")" = false ] || { echo "draft; skipping"; exit 0; }
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "tag $tag not stable; skipping"; exit 0; }
+          new=${tag#v}
+          cur=$(sed -nE 's/^  version "([^"]+)"$/\1/p' Casks/alphashape.rb)
+          [ -n "$cur" ] || { echo "cannot read current version"; exit 1; }
+          if [ "$new" = "$cur" ] || [ "$(printf '%s\n%s\n' "$cur" "$new" | sort -V | tail -1)" = "$cur" ]; then
+            echo "cask at $cur, latest $new: nothing to do"; exit 0
+          fi
+          gh release download "$tag" --repo "$src" -p SHA256SUMS -O SHA256SUMS
+          matches=$(grep -E "^[0-9a-f]{64}  alphashape-v${new}-macos-arm64\.dmg$" SHA256SUMS || true)
+          [ "$(printf '%s\n' "$matches" | grep -c .)" = 1 ] || { echo "DMG hash missing or ambiguous"; exit 1; }
+          sha=${matches%% *}
+          sed -i -E "s/^  version \".*\"$/  version \"${new}\"/; s/^  sha256 \".*\"$/  sha256 \"${sha}\"/" Casks/alphashape.rb
+          rm SHA256SUMS
+          git config user.name "Aniket Singh"
+          git config user.email "16048767+aniketpratapsingh@users.noreply.github.com"
+          git commit -am "alphashape ${new}"
+          git push origin HEAD:main

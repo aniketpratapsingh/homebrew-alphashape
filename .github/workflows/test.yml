@@ -1,0 +1,23 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cask:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Tap local checkout
+        run: |
+          tap_dir="$(brew --repository)/Library/Taps/aniketpratapsingh/homebrew-alphashape"
+          mkdir -p "$(dirname "$tap_dir")"
+          ln -s "$GITHUB_WORKSPACE" "$tap_dir"
+      - name: Style
+        run: brew style --cask aniketpratapsingh/alphashape/alphashape
+      - name: Audit
+        run: brew audit --cask --online aniketpratapsingh/alphashape/alphashape
