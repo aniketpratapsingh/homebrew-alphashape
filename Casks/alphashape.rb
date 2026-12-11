@@ -1,6 +1,6 @@
 cask "alphashape" do
-  version "0.4.0"
-  sha256 "816edf5cf2ba8673692bd9688c0cf9a49a68f220418a7d6d3010c7e7aa568cf3"
+  version "0.6.0"
+  sha256 "c4026493a6c3ab20d68cace5d56045dde5a3b9332874490f9cdf88f7a0bcd743"
 
   url "https://github.com/aniketpratapsingh/alphashape/releases/download/v#{version}/alphashape-v#{version}-macos-arm64.dmg",
       verified: "github.com/aniketpratapsingh/alphashape/"
